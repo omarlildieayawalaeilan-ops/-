@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d6efd">
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>موقع إدارة الديون - لوحة التحكم</title>
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root { --accent:#0d6efd; }
+    body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; background:#f8f9fa; }
+    [dir="rtl"] .container { text-align: right; }
+    .card { border-radius:12px; }
+    .small-muted { color:#6c757d; font-size:0.9rem; }
+    .receipt-thumb { max-width:80px; max-height:60px; object-fit:cover; border-radius:6px; }
+    /* تحسين لمس على الهواتف */
+    .btn { padding: .6rem 1rem; min-height:44px; }
+    /* عرض بديل للقوائم على الجوال */
+    .mobile-debt-card { border-radius:10px; margin-bottom:0.6rem; }
+    /* تحسين المسافات في اللوحة */
+    @media (max-width:576px){ .dashboard-grid { gap:0.6rem; } .receipt-thumb{ max-width:70px; max-height:56px; } }
+    @media (max-width:576px){ .dashboard-grid { gap:0.8rem; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container-fluid">
+      <a class="navbar-brand ms-2" href="#"> موقع إدارة الديون من تصميم المهندس / عمر الشافعي </a>
+      <button class="btn btn-outline-secondary d-lg-none" id="btnAdd">إضافة دين</button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="#">الرئيسية</a></li>
+          <li class="nav-item"><a class="nav-link" href="#">التقارير</a></li>
+          <li class="nav-item"><a class="nav-link" href="#">الإعدادات</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4>لوحة التحكم</h4>
+      <div>
+        <button class="btn btn-primary me-2" id="openAddBtn"><i class="bi bi-plus-lg"></i> إضافة دين</button>
+        <button class="btn btn-outline-secondary" id="exportBtn">تصدير</button>
+      </div>
+    </div>
+
+    <div class="row dashboard-grid g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <div class="card p-3 shadow-sm">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="small-muted">إجمالي ما علي</div>
+              <h3 id="totalOwe">0 ج.م</h3>
+            </div>
+            <i class="bi bi-arrow-down-circle text-danger fs-1"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card p-3 shadow-sm">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="small-muted">إجمالي ما لي</div>
+              <h3 id="totalLend">0 ج.م</h3>
+            </div>
+            <i class="bi bi-arrow-up-circle text-success fs-1"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card p-3 shadow-sm">
+          <div>
+            <div class="small-muted">مواعيد السداد القادمة</div>
+            <ul class="list-group list-group-flush mt-2" id="upcomingList">
+              <!-- upcoming items -->
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-12 col-lg-7">
+        <div class="card p-3 shadow-sm mb-3">
+          <h5 class="mb-3">مخططات وإحصائيات</h5>
+          <canvas id="debtChart" height="160"></canvas>
+        </div>
+
+        <div class="card p-3 shadow-sm">
+          <h5 class="mb-3">قائمة الديون</h5>
+          <div class="table-responsive">
+            <table class="table table-striped align-middle" id="debtsTable">
+              <thead>
+                <tr>
+                  <th>الطرف</th>
+                  <th>المبلغ</th>
+                  <th>التاريخ</th>
+                  <th>الحالة</th>
+                  <th>الأولوية</th>
+                  <th>إيصال</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- debts rows -->
+              </tbody>
+            </table>
+          </div>
+          <!-- عرض بديل للجوال -->
+          <div id="mobileList" class="d-lg-none mt-2"></div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="card p-3 shadow-sm mb-3">
+          <h5 class="mb-3">إضافة دين جديد</h5>
+          <form id="debtForm">
+            <div class="mb-2">
+              <label class="form-label">نوع الدين</label>
+              <select class="form-select" id="type">
+                <option value="owe">عليّ (مدين)</option>
+                <option value="lend">لي (دائن)</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">الطرف الآخر</label>
+              <input class="form-control" id="party" placeholder="اسم الشخص أو الجهة" required>
+            </div>
+            <div class="mb-2 row g-2">
+              <div class="col-6">
+                <label class="form-label">المبلغ</label>
+                <input class="form-control" id="amount" type="number" min="0" step="0.01" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label">التاريخ المستحق</label>
+                <input class="form-control" id="dueDate" type="date" required>
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">أولوية السداد</label>
+              <select class="form-select" id="priority">
+                <option value="low">منخفضة</option>
+                <option value="medium" selected>متوسطة</option>
+                <option value="high">عالية</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">إرفاق إيصال (صورة)</label>
+              <input class="form-control" id="receipt" type="file" accept="image/*">
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-success" id="saveBtn" type="submit">حفظ الدين</button>
+              <button class="btn btn-secondary d-none" id="cancelEditBtn" type="button">إلغاء التعديل</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card p-3 shadow-sm">
+          <h6>تنبيهات واختصارات</h6>
+          <div class="form-check form-switch my-2">
+            <input class="form-check-input" type="checkbox" id="emailNotify">
+            <label class="form-check-label" for="emailNotify">إرسال إشعارات بالبريد الإلكتروني</label>
+          </div>
+          <div class="form-check form-switch my-2">
+            <input class="form-check-input" type="checkbox" id="appNotify" checked>
+            <label class="form-check-label" for="appNotify">إشعارات التطبيق (المتصفح)</label>
+          </div>
+          <small class="small-muted">المعلومات هنا مؤقتة وتهدف لعرض تجربة المستخدم. الحماية الحقيقية تحتاج خادم آمن وتشغيل HTTPS.</small>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal for receipt preview -->
+  <div class="modal fade" id="receiptModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">الإيصال</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <img id="receiptImg" src="" alt="receipt" style="max-width:100%; height:auto;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    // بيانات اختبارية وتخزين محلي
+    const STORAGE_KEY = 'debt_manager_data_v1';
+    let debts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    // عناصر DOM
+    const debtsTable = document.querySelector('#debtsTable tbody');
+    const totalOweEl = document.getElementById('totalOwe');
+    const totalLendEl = document.getElementById('totalLend');
+    const upcomingList = document.getElementById('upcomingList');
+    const mobileList = document.getElementById('mobileList');
+    const debtForm = document.getElementById('debtForm');
+    const receiptInput = document.getElementById('receipt');
+    const receiptModal = new bootstrap.Modal(document.getElementById('receiptModal'));
+    const receiptImg = document.getElementById('receiptImg');
+
+    // مخطط
+    const ctx = document.getElementById('debtChart').getContext('2d');
+    let chart = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels: ['عليّ','لي'], datasets: [{ data: [0,0], backgroundColor: ['#dc3545','#198754'] }] },
+      options: { plugins: { legend: { position: 'bottom' } } }
+    });
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(debts)); }
+
+    // الآن الجنيه المصري
+    function formatCurrency(v){ return new Intl.NumberFormat('ar-EG', { style:'currency', currency:'EGP' }).format(v); }
+    
+    // حالة التحرير: null يعني اضافة جديد، وإلا مؤشر العنصر
+    let editingIndex = null;
+
+    function render(){
+      // احصائيات
+      const oweTotal = debts.filter(d=>d.type==='owe').reduce((s,d)=>s+Number(d.amount),0);
+      const lendTotal = debts.filter(d=>d.type==='lend').reduce((s,d)=>s+Number(d.amount),0);
+      totalOweEl.textContent = formatCurrency(oweTotal);
+      totalLendEl.textContent = formatCurrency(lendTotal);
+
+      // جدول
+      debtsTable.innerHTML = '';
+      debts.forEach((d, i)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(d.party)}</td>
+          <td>${formatCurrency(d.amount)}</td>
+          <td>${d.dueDate}</td>
+          <td>${d.paid?'<span class="badge bg-success">مدفوع</span>':'<span class="badge bg-warning text-dark">قيد الانتظار</span>'}</td>
+          <td>${priorityLabel(d.priority)}</td>
+          <td>${d.receipt?'<img src="'+d.receipt+'" class="receipt-thumb" data-index="'+i+'" loading="lazy">':''}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="togglePaid(${i})">تبديل الحالة</button>
+              <button class="btn btn-sm btn-outline-success" onclick="settleDebt(${i})">تسوية</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="editDebt(${i})">تعديل</button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteDebt(${i})">حذف</button>
+            </div>
+          </td>
+        `;
+        debtsTable.appendChild(tr);
+      });
+
+      // عرض بديل للجوال: بطاقات
+      if(mobileList){
+        mobileList.innerHTML = '';
+        if(window.innerWidth < 992){
+          debts.forEach((d,i)=>{
+            const card = document.createElement('div');
+            card.className = 'card p-3 mobile-debt-card shadow-sm';
+            card.innerHTML = `
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <strong>${escapeHtml(d.party)}</strong>
+                  <div class="small-muted">${d.dueDate} • ${formatCurrency(d.amount)}</div>
+                  <div class="mt-2">${priorityLabel(d.priority)} ${d.paid?'<span class="badge bg-success ms-1">مدفوع</span>':''}</div>
+                </div>
+                <div class="text-start">
+                  ${d.receipt?'<img src="'+d.receipt+'" class="receipt-thumb" loading="lazy">':''}
+                </div>
+              </div>
+              <div class="mt-2 d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary w-50" onclick="togglePaid(${i})">تبديل</button>
+                <button class="btn btn-sm btn-outline-success w-50" onclick="settleDebt(${i})">تسوية</button>
+              </div>
+            `;
+            mobileList.appendChild(card);
+          });
+        }
+      }
+
+      // مواعيد قريبة
+      const today = new Date();
+      const upcoming = debts.filter(d=>!d.paid).sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate)).slice(0,5);
+      upcomingList.innerHTML = '';
+      upcoming.forEach(d=>{
+        const li = document.createElement('li');
+        li.className = 'list-group-item d-flex justify-content-between align-items-center';
+        li.innerHTML = `<div><strong>${escapeHtml(d.party)}</strong><div class="small-muted">${d.dueDate} • ${formatCurrency(d.amount)}</div></div><div class="badge bg-${d.type==='owe'?'danger':'success'}">${d.type==='owe'?'عليّ':'لي'}</div>`;
+        upcomingList.appendChild(li);
+      });
+
+      // تحديث المخطط
+      chart.data.datasets[0].data = [oweTotal, lendTotal];
+      chart.update();
+    }
+
+    function priorityLabel(p){ if(p==='high') return '<span class="badge bg-danger">عالية</span>'; if(p==='medium') return '<span class="badge bg-warning text-dark">متوسطة</span>'; return '<span class="badge bg-secondary">منخفضة</span>'; }
+
+    // حماية نص بسيطة
+    function escapeHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+    // تعديل سجل
+    window.editDebt = function(i){
+      const d = debts[i];
+      editingIndex = i;
+      document.getElementById('type').value = d.type;
+      document.getElementById('party').value = d.party;
+      document.getElementById('amount').value = d.amount;
+      document.getElementById('dueDate').value = d.dueDate;
+      document.getElementById('priority').value = d.priority;
+      // لا نسترجع الإيصال كمستطاع هنا
+      document.getElementById('saveBtn').textContent = 'تحديث';
+      document.getElementById('cancelEditBtn').classList.remove('d-none');
+      window.scrollTo({ top: document.getElementById('debtForm').offsetTop - 60, behavior:'smooth' });
+    }
+
+    // حذف سجل
+    window.deleteDebt = function(i){
+      if(!confirm('هل تريد حذف هذا الدين نهائياً؟')) return;
+      debts.splice(i,1); save(); render();
+    }
+
+    // تسوية: إذا اختار المستخدم أن الدائن سدد (دين نوع lend) نحذف وإلا نفتح التعديل
+    window.settleDebt = function(i){
+      const d = debts[i];
+      const ans = confirm('انقر موافق لحذف السجل (تم السداد)، أو إلغاء لفتح التعديل.');
+      if(ans){
+        // حذف مباشر
+        debts.splice(i,1); save(); render();
+      } else {
+        editDebt(i);
+      }
+    }
+
+    // اضافة او تحديث دين
+    debtForm.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const type = document.getElementById('type').value;
+      const party = document.getElementById('party').value.trim();
+      const amount = Number(document.getElementById('amount').value);
+      const dueDate = document.getElementById('dueDate').value;
+      const priority = document.getElementById('priority').value;
+
+      let receiptData = null;
+      if(receiptInput.files && receiptInput.files[0]){
+        receiptData = await toBase64(receiptInput.files[0]);
+      }
+
+      if(editingIndex === null){
+        debts.push({ type, party, amount, dueDate, priority, receipt: receiptData, paid:false, createdAt:new Date().toISOString() });
+        showToast('تم حفظ الدين بنجاح');
+      } else {
+        // تحديث السجل
+        debts[editingIndex] = Object.assign({}, debts[editingIndex], { type, party, amount, dueDate, priority, receipt: receiptData });
+        editingIndex = null;
+        document.getElementById('saveBtn').textContent = 'حفظ الدين';
+        document.getElementById('cancelEditBtn').classList.add('d-none');
+        showToast('تم تحديث الدين');
+      }
+
+      save(); render();
+      debtForm.reset();
+    });
+
+    // تحويل صورة الى Base64
+    function toBase64(file){ return new Promise((res, rej)=>{ const reader = new FileReader(); reader.onload = ()=>res(reader.result); reader.onerror = err=>rej(err); reader.readAsDataURL(file); }); }
+
+    // تبديل حالة السداد
+    window.togglePaid = function(i){ debts[i].paid = !debts[i].paid; save(); render(); }
+
+    // فتح معاينة الإيصال
+    document.addEventListener('click', (e)=>{
+      const t = e.target.closest('.receipt-thumb');
+      if(t){ receiptImg.src = t.src; receiptModal.show(); }
+    });
+
+    // تسجيل service worker لتصدير الموقع كـ PWA / عمل نسخة قابلة للعرض بلا إنترنت
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', ()=>{
+        navigator.serviceWorker.register('sw.js').catch(err=>console.warn('SW registration failed:', err));
+      });
+    }
+
+    // toast بسيط
+    function showToast(msg){ if(window.Notification && Notification.permission==='granted'){ new Notification(msg); } else { alert(msg); } }
+
+    // تنبيهات للديون القادمة
+    function checkNotifications(){
+      const appNotify = document.getElementById('appNotify').checked;
+      if(!appNotify) return;
+      const now = new Date();
+      debts.forEach(d=>{
+        if(d.paid) return;
+        const due = new Date(d.dueDate);
+        const diff = Math.ceil((due - now)/(1000*60*60*24));
+        if(diff >=0 && diff <=1){ // خلال اليوم
+          if(window.Notification && Notification.permission!=='denied') Notification.requestPermission();
+          showToast(`ملاحظة: موعد سداد الدين لـ ${d.party} خلال ${diff} يوم`);
+        }
+        if(diff < 0){ showToast(`تحذير: دين متأخر لـ ${d.party}`); }
+      });
+    }
+
+    // تصدير البيانات كـ JSON
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(debts, null, 2)], { type:'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'debts-export.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // بيانات مبدئية إن لم توجد
+    if(debts.length===0){ debts = [
+      { type:'owe', party:'صديقي أحمد', amount:250, dueDate: new Date(Date.now()+3*24*60*60*1000).toISOString().slice(0,10), priority:'medium', receipt:null, paid:false },
+      { type:'lend', party:'علي', amount:100, dueDate: new Date(Date.now()+30*24*60*60*1000).toISOString().slice(0,10), priority:'low', receipt:null, paid:false }
+    ]; save(); }
+
+    // تهيئة
+    render();
+    checkNotifications();
+    setInterval(checkNotifications, 1000*60*60); // كل ساعة
+
+    // طلب صلاحية الاشعارات
+    if(window.Notification && Notification.permission==='default') Notification.requestPermission();
+
+    // مساعدة للأزرار الصغيرة
+    document.getElementById('openAddBtn').addEventListener('click', ()=>{ window.scrollTo({ top: document.getElementById('debtForm').offsetTop - 60, behavior:'smooth' }); });
+
+    // نصائح مالية ذكية (مباشرة عرض مختصر)
+    // ملاحظة: هذه خوارزمية بسيطة للعرض فقط
+    function financialTips(){
+      const owe = debts.filter(d=>d.type==='owe').reduce((s,d)=>s+Number(d.amount),0);
+      if(owe>1000) return 'حاول ترتيب أولويات السداد بالتركيز على الديون ذات الفائدة أو المبالغ الكبيرة.';
+      return 'مستمر على حالك! راجع مواعيد السداد بانتظام لتجنب التأخير.';
+    }
+
+    // عرض نصيحة في الكونسول
+    console.info('نصيحة: ', financialTips());
+  </script>
+</body>
+</html>
